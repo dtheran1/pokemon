@@ -35,6 +35,16 @@ type pokeAPIResponse struct {
 	} `json:"types"`
 }
 
+type pokeAPIListResponse struct {
+	Count   int `json:"count"`
+	Next    string
+	Prev    string `json:"previous"`
+	Results []struct {
+		Name string `json:"name"`
+		URL  string `json:"url"`
+	} `json:"results"`
+}
+
 func (c *PokemonClient) GetByName(ctx context.Context, name string) (domain.Pokemon, error) {
 	endpoint := fmt.Sprintf("%s/pokemon/%s", c.baseURL, url.PathEscape(name))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -72,5 +82,43 @@ func (c *PokemonClient) GetByName(ctx context.Context, name string) (domain.Poke
 		Height: payload.Height,
 		Weight: payload.Weight,
 		Types:  types,
+	}, nil
+}
+
+func (c *PokemonClient) List(ctx context.Context, limit, offset int) (domain.PokemonList, error) {
+	endpoint := fmt.Sprintf("%s/pokemon?limit=%d&offset=%d", c.baseURL, limit, offset)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return domain.PokemonList{}, fmt.Errorf("build list request: %w", err)
+	}
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return domain.PokemonList{}, fmt.Errorf("pokeapi list request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return domain.PokemonList{}, fmt.Errorf("pokeapi returned status %d", resp.StatusCode)
+	}
+
+	var payload pokeAPIListResponse
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return domain.PokemonList{}, fmt.Errorf("decode list response: %w", err)
+	}
+
+	results := make([]domain.PokemonListItem, 0, len(payload.Results))
+	for _, item := range payload.Results {
+		results = append(results, domain.PokemonListItem{
+			Name: item.Name,
+			URL:  item.URL,
+		})
+	}
+
+	return domain.PokemonList{
+		Count:   payload.Count,
+		Next:    payload.Next,
+		Prev:    payload.Prev,
+		Results: results,
 	}, nil
 }

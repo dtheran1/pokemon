@@ -20,8 +20,9 @@ func main() {
 	client := &http.Client{Timeout: 10 * time.Second}
 	pokemonRepository := pokeapi.NewPokemonClient(client, baseURL)
 	pokemonUseCase := usecase.NewGetPokemonUseCase(pokemonRepository)
+	listPokemonUseCase := usecase.NewListPokemonUseCase(pokemonRepository)
 
-	r := router.NewEngine(pokemonUseCase)
+	r := router.NewEngine(pokemonUseCase, listPokemonUseCase)
 
 	port := os.Getenv("PORT")
 	if port == "" {
