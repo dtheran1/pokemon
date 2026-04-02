@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pokemon-fe
+  namespace: pokemon-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pokemon-fe
+  template:
+    metadata:
+      labels:
+        app: pokemon-fe
+    spec:
+      containers:
+        - name: pokemon-fe
+          image: pokemon-fe:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: POKEMON_API_BASE_URL
+              value: "http://pokemon-be:8080"
+            - name: POKEAPI_BASE_URL
+              value: "https://pokeapi.co/api/v2"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pokemon-fe
+  namespace: pokemon-local
+spec:
+  selector:
+    app: pokemon-fe
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      nodePort: 30080
+  type: NodePort

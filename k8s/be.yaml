@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pokemon-be
+  namespace: pokemon-local
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pokemon-be
+  template:
+    metadata:
+      labels:
+        app: pokemon-be
+    spec:
+      containers:
+        - name: pokemon-be
+          image: pokemon-be:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: POKEAPI_BASE_URL
+              value: "https://pokeapi.co/api/v2"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pokemon-be
+  namespace: pokemon-local
+spec:
+  selector:
+    app: pokemon-be
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
