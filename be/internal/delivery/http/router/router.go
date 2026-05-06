@@ -2,11 +2,10 @@ package router
 
 import (
 	"net/http"
-
-	"github.com/gin-gonic/gin"
-
 	"pokemon-be/internal/delivery/http/handler"
 	"pokemon-be/internal/usecase"
+
+	"github.com/gin-gonic/gin"
 )
 
 func NewEngine(
